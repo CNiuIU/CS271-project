@@ -143,3 +143,19 @@ bool saveInventory(const vector<string>& names, const vector<int>& qtys, const v
     outFile.close();
     return true; //returns true to signal that saving succeeded
 }
+
+##include <iostream>
+
+int main {
+items = ["minecraft"]
+inFile.open(): ("shopping_list.txt", "w")
+inFile.closed();
+inventory = [
+    ("legend of Zelda Breath of the wild", 50, 79.99),
+    ("fortnite", 50, 22.99),
+    ("minecraft", 25, 35.00),
+("inventory.txt", "w") as file:
+  file.write("Item,Quantity,Price\n")
+
+    return 0;
+}
