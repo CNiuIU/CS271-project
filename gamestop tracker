@@ -1,40 +1,36 @@
-#include <iostream> //includes standard input and output tools (like cin and cout)
-#include <vector> //includes std::vector so we can store resizable lists of items
-#include <string> //includes std::string for working with text
-#include <fstream> //includes file reading and writing tools (ifstream and ofstream)
-#include <cctype> //includes character helpers like isspace and tolower
+#include <iostream>
+#include <vector>
+#include <string>
+#include <fstream>
+#include <cctype>
 
-using namespace std; //write names like cout, string, and vector without typing std:: every time
+using namespace std;
 
-//all the 'void's means no return value(the function does a job and finishes without handing any data back to the part of your code that called it)
-//it's a function to be called on at a later time, so you don't have to keep typing the whole function out every time you need to use it
-void loadInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices, const string& filename); //function that reads saved records from the file into vectors
-bool saveInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices, const string& filename); //function that writes all current records back out to the file
-void addItem(vector<string>& names, vector<int>& qtys, vector<double>& prices); //function that prompts for and adds a new inventory item
-void displayInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices); //function that prints all inventory items in a table
-int searchItem(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices); //function that searches item names (case-insensitively) and prints matches
-void updateOrDeleteRecord(vector<string>& names, vector<int>& qtys, vector<double>& prices); //function that edits quantity/price or deletes an existing record
-void sortInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices); //function that sorts records by quantity or price in ascending or descending order
-void showStatistics(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices); //function that calculates total, average, highest, lowest, and threshold counts
+void loadInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices, const string& filename);
+bool saveInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices, const string& filename);
+void addItem(vector<string>& names, vector<int>& qtys, vector<double>& prices);
+void displayInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices);
+int searchItem(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices);
+void updateOrDeleteRecord(vector<string>& names, vector<int>& qtys, vector<double>& prices);
+void sortInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices);
+void showStatistics(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices);
 
-void pointerSwap(string* name1, string* name2, int* qty1, int* qty2, double* price1, double* price2); //helper function that swaps two records using pointers, this is for the bubble sort in sortInven
+void pointerSwap(string* name1, string* name2, int* qty1, int* qty2, double* price1, double* price2);
 
-string toLowerString(string str); //function that converts a copy of a string to lowercase, this is for searchItem, so that whatever someone types, it's not case sensitive
-string padRight(const string& text, size_t width); //function that pads or trims text to fit a column width, this allows the columns and rows show organized
-string formatPrice(double value); //function that rounds and formats a number with two decimal places, this deals with three or more decimal place items like .999 turns into 1. also adds a zero where zero is needed. like a price of 15.5 is technically 15.50
+string toLowerString(string str);
+string padRight(const string& text, size_t width);
+string formatPrice(double value);
 
-int main() { // Program entry point where execution begins
-    vector<string> itemNames; //stores each item's name in memory
-    vector<int> quantities; //stores each item's stock quantity aligned by index with itemNames
-    vector<double> prices; //stores each item's unit price aligned by index with itemNames
-//all three of these in a specific format
-    const string filename = "inventory.txt"; //setting the default text file name used to load and save the inven
+int main() {
+    vector<string> itemNames;
+    vector<int> quantities;
+    vector<double> prices;
+    const string filename = "inventory.txt";
 
-    loadInventory(itemNames, quantities, prices, filename); //loads an existing inventory.txt file
+    loadInventory(itemNames, quantities, prices, filename);
 
-    int choice = 0; //holds the user's menu selection
-    do { //repeats the menu loop until the user chooses option 7, which is to quit
-//this is the menu
+    int choice = 0;
+    do {
         cout << "\n========================================\n";
         cout << "           INVENTORY TRACKER            \n";
         cout << "========================================\n";
@@ -47,115 +43,423 @@ int main() { // Program entry point where execution begins
         cout << "7. Save and exit\n";
         cout << "Enter your choice (1-7): ";
 
-        if (!(cin >> choice)) { //checks whether reading an integer from cin failed (for example, if letters were typed)
-            cout << "Invalid input! Please enter a number from 1 to 7.\n"; //tells the user the input wasn't a valid number
-            cin.clear(); //clears the error flag on cin so input can work again
-            cin.ignore(10000, '\n'); //discards leftover characters up to the next newline
-            continue; //goes to the start of the loop to show the menu again
-        } 
-        cin.ignore(10000, '\n'); //clears the leftover newline after reading choice so getline calls work properly later
-
-        switch (choice) { //this chooses which function to use based on user input
-            case 1: //runs when the user picks 1
-                addItem(itemNames, quantities, prices); //uses addItem to enter and store a new record
-                break; //exits the switch statement
-            case 2: //runs when the user picks 2
-                displayInventory(itemNames, quantities, prices); //uses displayInventory to print all current records
-                break; //exits the switch statement
-            case 3: //runs when the user picks 3
-                searchItem(itemNames, quantities, prices); //uses searchItem to look up items matching a search term
-                break; //exits the switch statement
-            case 4: //runs when the user picks 4
-                updateOrDeleteRecord(itemNames, quantities, prices); //uses updateOrDeleteRecord to modify or remove a record
-                break; //exits the switch statement
-            case 5: //runs when the user picks 5
-                sortInventory(itemNames, quantities, prices); //uses sortInventory to reorder records by quantity or price
-                break; //exits the switch statement
-            case 6: //runs when the user picks 6
-                showStatistics(itemNames, quantities, prices); //uses showStatistics to display summary stats for a chosen field
-                break; //exits the switch statement
-            case 7: //runs when the user picks 7
-                if (saveInventory(itemNames, quantities, prices, filename)) { //attempt to write all records to inventory.txt and checks if it succeeded
-                    cout << "Saved to '" << filename << "'. Exiting.\n"; //success message
-                } else { //if saveInventory returned false
-                    cout << "Warning: Could not save to '" << filename << "'. Exiting.\n"; //failure message
-                }
-                break; //leaves the switch statement
-            default: //if user puts an integer outside 1 through 7
-                cout << "Invalid choice! Please select 1 through 7.\n"; //error message, tells the user to enter a number from 1 to 7
+        if (!(cin >> choice)) {
+            cout << "Invalid input! Please enter a number from 1 to 7.\n";
+            cin.clear();
+            cin.ignore(10000, '\n');
+            continue;
         }
-    } while (choice != 7); //continues looping until the user selects 7 to exit
+        cin.ignore(10000, '\n');
+
+        switch (choice) {
+            case 1:
+                addItem(itemNames, quantities, prices);
+                break;
+            case 2:
+                displayInventory(itemNames, quantities, prices);
+                break;
+            case 3:
+                searchItem(itemNames, quantities, prices);
+                break;
+            case 4:
+                updateOrDeleteRecord(itemNames, quantities, prices);
+                break;
+            case 5:
+                sortInventory(itemNames, quantities, prices);
+                break;
+            case 6:
+                showStatistics(itemNames, quantities, prices);
+                break;
+            case 7:
+                if (saveInventory(itemNames, quantities, prices, filename)) {
+                    cout << "Saved to '" << filename << "'. Exiting.\n";
+                } else {
+                    cout << "Warning: Could not save to '" << filename << "'. Exiting.\n";
+                }
+                break;
+            default:
+                cout << "Invalid choice! Please select 1 through 7.\n";
+        }
+    } while (choice != 7);
 
     return 0;
 }
 
-void loadInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices, const string& filename) { //'vector<string>& names' passes names by reference ('&' links directly to the caller's vector so changes persist instead of copying); 'vector<int>& qtys' and 'vector<double>& prices' do the same for quantities and prices; 'const string& filename' passes the file name by read-only reference so it isn't copied or modified
-    ifstream inFile(filename); //'ifstream' creates an input file stream named 'inFile' and opens the file at 'filename' for reading
-    if (!inFile.is_open()) { //checking whether opening the file failed
+void loadInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices, const string& filename) {
+    ifstream inFile(filename);
+    if (!inFile.is_open()) {
         cout << "[Info] '" << filename << "' not found. Starting with an empty inventory.\n";
         return;
     }
 
     string line;
-    while (getline(inFile, line)) { //'getline' reads one line from 'inFile' into 'line' and returns truthy while reading succeeds, driving the 'while' loop until EOF or error
-        if (line.empty()) { // Calls '.empty()' on 'line' to check if the string has zero characters
-            continue; //skips the rest of the current loop and goes to the next check
-        }
-//this is for the formatting of the txt file. it has the | for dividers, can technically just format the file with spaces
-
-        size_t firstPipe = line.find('|'); // 'size_t' is an unsigned size type; 'line.find('|')' searches 'line' from index 0 and returns the index of the first '|' or 'string::npos' if not found
-        size_t secondPipe = (firstPipe == string::npos) ? string::npos : line.find('|', firstPipe + 1); // Ternary '? :' operator: if 'firstPipe' is 'string::npos' (no first pipe), assigns 'string::npos'; otherwise calls 'line.find('|', firstPipe + 1)' to find the next '|' after 'firstPipe'
-        if (firstPipe == string::npos || secondPipe == string::npos) { //checks if either 'firstPipe' or 'secondPipe' was not found ('string::npos')
-            continue; //skips the rest of this loop iteration because the line lacks two '|' delimiters
+    while (getline(inFile, line)) {
+        
+        if (line.empty()) {
+            continue;
         }
 
-//this is all grabbing different quantities (in between the dividers, the "pipes") so that it can be used later on, like in sorting, displaying etc
-        string namePart = line.substr(0, firstPipe); // 'line.substr(0, firstPipe)' copies the substring starting at index 0 with length 'firstPipe' into 'namePart'
-        string qtyPart = line.substr(firstPipe + 1, secondPipe - firstPipe - 1); // 'substr' starts at 'firstPipe + 1' and takes 'secondPipe - firstPipe - 1' characters between the two pipes into 'qtyPart'
-        string pricePart = line.substr(secondPipe + 1); // 'substr' with one argument copies from 'secondPipe + 1' to the end of 'line' into 'pricePart'
-
-        if (namePart.empty() || qtyPart.empty() || pricePart.empty()) { //checks if any of 'namePart', 'qtyPart', or 'pricePart' is empty
-            continue; //skips this loop iteration because at least one field is blank
+        size_t firstPipe = line.find('|');
+        size_t secondPipe = (firstPipe == string::npos) ? string::npos : line.find('|', firstPipe + 1);
+        if (firstPipe == string::npos || secondPipe == string::npos) {
+            continue;
         }
 
-        int qty = stoi(qtyPart); // 'stoi' converts the string 'qtyPart' to an 'int' and stores it in 'qty'
-        double price = stod(pricePart); // 'stod' converts the string 'pricePart' to a 'double' and stores it in 'price'
-        names.push_back(namePart); // '.push_back(namePart)' appends 'namePart' to the end of the 'names' vector
-        qtys.push_back(qty); // '.push_back(qty)' appends 'qty' to the end of the 'qtys' vector
-        prices.push_back(price); // '.push_back(price)' appends 'price' to the end of the 'prices' vector
+        string namePart = line.substr(0, firstPipe);
+        string qtyPart = line.substr(firstPipe + 1, secondPipe - firstPipe - 1);
+        string pricePart = line.substr(secondPipe + 1);
+
+        if (namePart.empty() || qtyPart.empty() || pricePart.empty()) {
+            continue;
+        }
+
+        int qty = stoi(qtyPart);
+        double price = stod(pricePart);
+        names.push_back(namePart);
+        qtys.push_back(qty);
+        prices.push_back(price);
     }
 
-    inFile.close(); //whenever you open a filestream, you gotta close it
-    cout << "[Info] Loaded " << names.size() << " record(s) from '" << filename << "'.\n"; //summary message using 'names.size()' (the number of loaded items) and 'filename'
+    inFile.close();
+    cout << "[Info] Loaded " << names.size() << " record(s) from '" << filename << "'.\n";
 }
 
-//so saveInventory is basically just a check to see if it worked or not, so bool is only true or false, true in that it worked, false in that it failed.
-bool saveInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices, const string& filename) { //saveInventory is to write records to a text file
-    ofstream outFile(filename); //opens (or creates) the file for writing, overwriting previous contents
-    if (!outFile.is_open()) { //checks if the file failed to open for writing
-        return false; //false means saving failed
+bool saveInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices, const string& filename) {
+    ofstream outFile(filename);
+    if (!outFile.is_open()) {
+        return false;
     }
 
-    for (size_t i = 0; i < names.size(); ++i) { //loops through every record index from 0 up to names.size() - 1
-        outFile << names[i] << "|" << qtys[i] << "|" << formatPrice(prices[i]) << "\n"; // Writes one formatted record line ending with a newline
+    for (size_t i = 0; i < names.size(); ++i) {
+        outFile << names[i] << "|" << qtys[i] << "|" << formatPrice(prices[i]) << "\n";
     }
 
     outFile.close();
-    return true; //returns true to signal that saving succeeded
+    return true;
 }
 
-##include <iostream>
+void addItem(vector<string>& names, vector<int>& qtys, vector<double>& prices) {
+    string name = "";
+    while (true) {
+        cout << "Enter item name: ";
+        getline(cin, name);
+        bool hasNonSpace = false;
+        for (size_t i = 0; i < name.size(); ++i) {
+            if (!isspace(static_cast<unsigned char>(name[i]))) {
+                hasNonSpace = true;
+                break;
+            }
+        }
+        if (hasNonSpace) {
+            break;
+        }
+        cout << "Error: Item name cannot be blank.\n";
+    }
 
-int main {
-items = ["minecraft"]
-inFile.open(): ("shopping_list.txt", "w")
-inFile.closed();
-inventory = [
-    ("legend of Zelda Breath of the wild", 50, 79.99),
-    ("fortnite", 50, 22.99),
-    ("minecraft", 25, 35.00),
-("inventory.txt", "w") as file:
-  file.write("Item,Quantity,Price\n")
+    int qty = -1;
+    while (true) {
+        cout << "Enter quantity in stock (0 - 10000): ";
+        if (cin >> qty && qty >= 0 && qty <= 10000) {
+            cin.ignore(10000, '\n');
+            break;
+        }
+        cout << "Error: Enter a whole number from 0 to 10000.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+    }
 
-    return 0;
+    double price = -1.0;
+    while (true) {
+        cout << "Enter unit price (0.01 - 5000.00): ";
+        if (cin >> price && price >= 0.01 && price <= 5000.00) {
+            cin.ignore(10000, '\n');
+            break;
+        }
+        cout << "Error: Enter a price from 0.01 to 5000.00.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+    }
+
+    names.push_back(name);
+    qtys.push_back(qty);
+    prices.push_back(price);
+    cout << "Record added.\n";
+}
+
+void displayInventory(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices) {
+    if (names.empty()) {
+        cout << "\nNo records in inventory yet.\n";
+        return;
+    }
+
+    cout << "\n" << padRight("#", 5)
+         << padRight("Item Name", 30)
+         << padRight("Stock", 10)
+         << padRight("Unit Price", 14) << "\n";
+    cout << "-----------------------------------------------------------\n";
+
+    for (size_t i = 0; i < names.size(); ++i) {
+        string numStr = to_string(i + 1);
+        string qtyStr = to_string(qtys[i]);
+        string priceStr = "$" + formatPrice(prices[i]);
+
+        cout << padRight(numStr, 5)
+             << padRight(names[i], 30)
+             << padRight(qtyStr, 10)
+             << padRight(priceStr, 14) << "\n";
+    }
+}
+
+int searchItem(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices) {
+    if (names.empty()) {
+        cout << "\nNo records to search.\n";
+        return -1;
+    }
+
+    string query;
+    cout << "Enter item name to search: ";
+    getline(cin, query);
+    string lowerQuery = toLowerString(query);
+
+    int firstIndex = -1;
+    for (size_t i = 0; i < names.size(); ++i) {
+        if (toLowerString(names[i]).find(lowerQuery) != string::npos) {
+            if (firstIndex == -1) {
+                firstIndex = static_cast<int>(i);
+            }
+            cout << "Found at position " << (i + 1)
+                 << ": " << names[i]
+                 << " | Stock: " << qtys[i]
+                 << " | Price: $" << formatPrice(prices[i]) << "\n";
+        }
+    }
+
+    if (firstIndex == -1) {
+        cout << "Item \"" << query << "\" was not found.\n";
+    }
+    return firstIndex;
+}
+
+void updateOrDeleteRecord(vector<string>& names, vector<int>& qtys, vector<double>& prices) {
+    if (names.empty()) {
+        cout << "\nNo records to update or delete.\n";
+        return;
+    }
+
+    displayInventory(names, qtys, prices);
+    int itemNum = 0;
+    cout << "Select item number (1 - " << names.size() << "): ";
+    if (!(cin >> itemNum) || itemNum < 1 || itemNum > static_cast<int>(names.size())) {
+        cout << "Invalid selection.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+    cin.ignore(10000, '\n');
+
+    size_t idx = static_cast<size_t>(itemNum - 1);
+    cout << "1. Update quantity\n2. Update unit price\n3. Delete record\nChoice: ";
+    int action = 0;
+    if (!(cin >> action)) {
+        cout << "Invalid action.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+    cin.ignore(10000, '\n');
+
+    if (action == 1) {
+        int newQty = -1;
+        cout << "New quantity (0 - 10000): ";
+        if (cin >> newQty && newQty >= 0 && newQty <= 10000) {
+            qtys[idx] = newQty;
+            cout << "Quantity updated.\n";
+        } else {
+            cout << "Invalid quantity.\n";
+        }
+        cin.clear();
+        cin.ignore(10000, '\n');
+    } else if (action == 2) {
+        double newPrice = -1.0;
+        cout << "New unit price (0.01 - 5000.00): ";
+        if (cin >> newPrice && newPrice >= 0.01 && newPrice <= 5000.00) {
+            prices[idx] = newPrice;
+            cout << "Unit price updated.\n";
+        } else {
+            cout << "Invalid unit price.\n";
+        }
+        cin.clear();
+        cin.ignore(10000, '\n');
+    } else if (action == 3) {
+        names.erase(names.begin() + static_cast<long>(idx));
+        qtys.erase(qtys.begin() + static_cast<long>(idx));
+        prices.erase(prices.begin() + static_cast<long>(idx));
+        cout << "Record deleted.\n";
+    } else {
+        cout << "Invalid option.\n";
+    }
+}
+
+void pointerSwap(string* name1, string* name2, int* qty1, int* qty2, double* price1, double* price2) {
+    string tempName = *name1;
+    *name1 = *name2;
+    *name2 = tempName;
+
+    int tempQty = *qty1;
+    *qty1 = *qty2;
+    *qty2 = tempQty;
+
+    double tempPrice = *price1;
+    *price1 = *price2;
+    *price2 = tempPrice;
+}
+
+void sortInventory(vector<string>& names, vector<int>& qtys, vector<double>& prices) {
+    if (names.size() < 2) {
+        cout << "\nNeed at least 2 records to sort.\n";
+        return;
+    }
+
+    int field = 0;
+    int order = 0;
+    cout << "Sort by: Press 1 for Quantity | Press 2 for Unit price: ";
+    if (!(cin >> field) || (field != 1 && field != 2)) {
+        cout << "Invalid field.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    cout << "Sort by: Press 1 for Ascending (small to large)| Press 2 for Descending: (large to small) \n";
+    if (!(cin >> order) || (order != 1 && order != 2)) {
+        cout << "Invalid order.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+    cin.ignore(10000, '\n');
+
+    size_t n = names.size();
+    for (size_t i = 0; i < n - 1; ++i) {
+        for (size_t j = 0; j < n - i - 1; ++j) {
+            bool shouldSwap = false;
+            if (field == 1) {
+                shouldSwap = (order == 1) ? (qtys[j] > qtys[j + 1]) : (qtys[j] < qtys[j + 1]);
+            } else {
+                shouldSwap = (order == 1) ? (prices[j] > prices[j + 1]) : (prices[j] < prices[j + 1]);
+            }
+
+            if (shouldSwap) {
+                pointerSwap(&names[j], &names[j + 1], &qtys[j], &qtys[j + 1], &prices[j], &prices[j + 1]);
+            }
+        }
+    }
+
+    cout << "Records sorted.\n";
+    displayInventory(names, qtys, prices);
+}
+
+void showStatistics(const vector<string>& names, const vector<int>& qtys, const vector<double>& prices) {
+    if (names.empty()) {
+        cout << "\nNo records available for statistics.\n";
+        return;
+    }
+
+    int field = 0;
+    cout << "input 1 (enter) for Quantity statistics | input 2 (enter) for Unit price statistics: ";
+    if (!(cin >> field) || (field != 1 && field != 2)) {
+        cout << "Invalid choice.\n";
+        cin.clear();
+        cin.ignore(10000, '\n');
+        return;
+    }
+
+    if (field == 1) {
+        long long total = 0;
+        int highest = qtys[0];
+        int lowest = qtys[0];
+
+        for (size_t i = 0; i < qtys.size(); ++i) {
+            total += qtys[i];
+            if (qtys[i] > highest) highest = qtys[i];
+            if (qtys[i] < lowest) lowest = qtys[i];
+        }
+
+        int threshold = 0;
+        cout << "Count items with quantity strictly greater than: insert quantity here";
+        cin >> threshold;
+        cin.ignore(10000, '\n');
+
+        int countAbove = 0;
+        for (size_t i = 0; i < qtys.size(); ++i) {
+            if (qtys[i] > threshold) ++countAbove;
+        }
+
+        double avg = static_cast<double>(total) / static_cast<double>(qtys.size());
+        cout << "\n--- Quantity Statistics ---\n";
+        cout << "Total: " << total << "\n";
+        cout << "Average: " << formatPrice(avg) << "\n";
+        cout << "Highest: " << highest << "\n";
+        cout << "Lowest: " << lowest << "\n";
+        cout << "Count > " << threshold << ": " << countAbove << "\n";
+    } else {
+        double total = 0.0;
+        double highest = prices[0];
+        double lowest = prices[0];
+
+        for (size_t i = 0; i < prices.size(); ++i) {
+            total += prices[i];
+            if (prices[i] > highest) highest = prices[i];
+            if (prices[i] < lowest) lowest = prices[i];
+        }
+
+        double threshold = 0.0;
+        cout << "Count items with unit price strictly greater than: insert price here";
+        cin >> threshold;
+        cin.ignore(10000, '\n');
+
+        int countAbove = 0;
+        for (size_t i = 0; i < prices.size(); ++i) {
+            if (prices[i] > threshold) ++countAbove;
+        }
+
+        double avg = total / static_cast<double>(prices.size());
+        cout << "\n--- Unit Price Statistics ---\n";
+        cout << "Total: $" << formatPrice(total) << "\n";
+        cout << "Average: $" << formatPrice(avg) << "\n";
+        cout << "Highest: $" << formatPrice(highest) << "\n";
+        cout << "Lowest: $" << formatPrice(lowest) << "\n";
+        cout << "Count > $" << formatPrice(threshold) << ": " << countAbove << "\n";
+    }
+}
+
+string toLowerString(string str) {
+    for (size_t i = 0; i < str.size(); ++i) {
+        str[i] = static_cast<char>(tolower(static_cast<unsigned char>(str[i])));
+    }
+    return str;
+}
+
+string padRight(const string& text, size_t width) {
+    string result = text;
+    if (result.size() >= width) {
+        return result.substr(0, width - 1) + " ";
+    }
+    while (result.size() < width) {
+        result += ' ';
+    }
+    return result;
+}
+
+string formatPrice(double value) {
+    long long cents = static_cast<long long>((value * 100.0) + (value >= 0.0 ? 0.5 : -0.5));
+    long long dollars = cents / 100;
+    long long remCents = cents % 100;
+    if (remCents < 0) remCents = -remCents;
+
+    string centsStr = to_string(remCents);
+    if (centsStr.size() == 1) {
+        centsStr = "0" + centsStr;
+    }
+    return to_string(dollars) + "." + centsStr;
 }
